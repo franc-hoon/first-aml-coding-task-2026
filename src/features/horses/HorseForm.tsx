@@ -18,6 +18,7 @@ import type {
   HorseFormInput,
   HorseFormValues,
 } from './formSchema';
+import { classify, typeLabel } from '../../domain/classify';
 import { FoodAutocomplete } from './FoodAutocomplete';
 
 interface HorseFormProps {
@@ -142,21 +143,47 @@ export function HorseForm({
         <Controller
           control={form.control}
           name="height"
-          render={({ field, fieldState }) => (
-            <TextField
-              {...field}
-              label="Height (cm)"
-              type="number"
-              slotProps={{
-                htmlInput: { step: 'any' },
-              }}
-              error={Boolean(fieldState.error)}
-              helperText={
-                fieldState.error?.message ?? 'Allowed range: 30–250 cm'
-              }
-              fullWidth
-            />
-          )}
+          render={({ field, fieldState }) => {
+            const rawHeight = field.value.trim();
+            const parsedHeight = rawHeight === '' ? undefined : Number(rawHeight);
+            const hasValidLiveHeight =
+              typeof parsedHeight === 'number' &&
+              Number.isFinite(parsedHeight) &&
+              parsedHeight >= 30 &&
+              parsedHeight <= 250;
+            const liveType = hasValidLiveHeight
+              ? classify({ physical: { height: parsedHeight } })
+              : 'unknown';
+            const liveLabel = typeLabel(liveType);
+
+            return (
+              <TextField
+                {...field}
+                label="Height (cm)"
+                type="number"
+                slotProps={{
+                  htmlInput: { step: 'any' },
+                }}
+                error={Boolean(fieldState.error)}
+                helperText={
+                  fieldState.error ? (
+                    fieldState.error.message
+                  ) : (
+                    <>
+                      <span>Allowed range: 30–250 cm</span>
+                      {liveLabel ? (
+                        <>
+                          {' '}
+                          <span>{`Classified as: ${liveLabel}`}</span>
+                        </>
+                      ) : null}
+                    </>
+                  )
+                }
+                fullWidth
+              />
+            );
+          }}
         />
 
         <Controller
