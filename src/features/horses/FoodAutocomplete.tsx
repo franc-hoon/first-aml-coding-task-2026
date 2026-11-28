@@ -1,8 +1,7 @@
 import { Autocomplete, TextField } from '@mui/material';
-import type { FieldError, UseFormSetValue } from 'react-hook-form';
+import type { FieldError } from 'react-hook-form';
 import { useState } from 'react';
 import { foodKey, normaliseFood, resolveFood } from '../../domain/foods';
-import type { HorseFormInput } from './formSchema';
 
 interface FoodOption {
   label: string;
@@ -10,12 +9,11 @@ interface FoodOption {
 }
 
 interface FoodAutocompleteProps {
-  value: string | undefined;
-  onChange: (value: string | undefined) => void;
+  value: string;
+  onChange: (value: string) => void;
   onBlur: () => void;
   options: string[];
   error?: FieldError;
-  setValue: UseFormSetValue<HorseFormInput>;
 }
 
 export function FoodAutocomplete({
@@ -24,7 +22,6 @@ export function FoodAutocomplete({
   onBlur,
   options,
   error,
-  setValue,
 }: FoodAutocompleteProps) {
   const [inputValue, setInputValue] = useState(value ?? '');
 
@@ -71,8 +68,7 @@ export function FoodAutocomplete({
       onChange={(_event, selected) => {
         if (selected === null) {
           setInputValue('');
-          onChange(undefined);
-          setValue('favouriteFood', '', { shouldDirty: true });
+          onChange('');
           return;
         }
 
@@ -81,12 +77,12 @@ export function FoodAutocomplete({
             ? resolveFood(selected, options)
             : resolveFood(selected.value ?? selected.label, options);
         setInputValue(resolved ?? '');
-        onChange(resolved);
+        onChange(resolved ?? '');
       }}
       onBlur={() => {
         const resolved = resolveFood(inputValue, options);
         setInputValue(resolved ?? '');
-        onChange(resolved);
+        onChange(resolved ?? '');
         onBlur();
       }}
       renderInput={(params) => (

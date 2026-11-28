@@ -49,6 +49,32 @@ describe('HorseForm', () => {
     });
   });
 
+  it('allows typed favourite food to be cleared', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <HorseForm
+        foodOptions={[]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+        submitLabel="Add horse"
+      />,
+    );
+
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Poppy');
+    const food = screen.getByRole('combobox', { name: 'Favourite food (optional)' });
+    await user.type(food, 'Carrots');
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Poppy',
+      favouriteFood: undefined,
+      height: undefined,
+      weight: undefined,
+    });
+  });
+
   it('shows server errors and guards a submitting form', async () => {
     const onSubmit = vi.fn();
     const onCancel = vi.fn();

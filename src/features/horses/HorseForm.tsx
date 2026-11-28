@@ -135,7 +135,6 @@ export function HorseForm({
               onBlur={field.onBlur}
               options={foodOptions}
               error={fieldState.error}
-              setValue={form.setValue}
             />
           )}
         />
