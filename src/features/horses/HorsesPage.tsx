@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Box,
   Button,
+  Snackbar,
   Skeleton,
   Stack,
   Table,
@@ -15,24 +17,101 @@ import {
   Typography,
 } from '@mui/material';
 import type { Horse } from '../../api/schemas';
+import { buildFoodOptions } from '../../domain/foods';
+import { toPayload } from '../../domain/payload';
+import { horseKeys } from './queries';
 import { HorseTable } from './HorseTable';
+import { HorseFormDialog } from './HorseFormDialog';
+import type { HorseFormValues } from './formSchema';
+import { describeSaveError } from './errors';
 import { clampPage } from './pagination';
-import { useHorses } from './queries';
+import { useHorses, useUpdateHorse } from './queries';
 import type { HorsesQueryData } from './queries';
 
 const ROWS_PER_PAGE = 10;
 
 export function HorsesPage() {
   const [page, setPage] = useState(0);
+  const [dialogState, setDialogState] = useState<
+    { mode: 'edit'; id: string } | { mode: 'none' }
+  >({ mode: 'none' });
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [snackbarNotice, setSnackbarNotice] = useState<{
+    message: string;
+    severity: 'success' | 'error';
+  } | null>(null);
   const query = useHorses();
+  const updateHorse = useUpdateHorse();
+  const queryClient = useQueryClient();
   const count = query.data?.horses.length ?? 0;
   const currentPage = clampPage(page, count, ROWS_PER_PAGE);
+  const foodOptions = useMemo(
+    () => buildFoodOptions(query.data?.horses ?? []),
+    [query.data?.horses],
+  );
+  const dialogHorse =
+    dialogState.mode === 'edit'
+      ? query.data?.horses.find((horse) => horse.id === dialogState.id)
+      : undefined;
 
   function handlePageChange(
     _event: MouseEvent<HTMLButtonElement> | null,
     nextPage: number,
   ) {
     setPage(nextPage);
+  }
+
+  function openEdit(horse: Horse) {
+    setServerError(null);
+    setDialogState({ mode: 'edit', id: horse.id });
+  }
+
+  function closeDialog() {
+    if (updateHorse.isPending) return;
+    setDialogState({ mode: 'none' });
+    setServerError(null);
+  }
+
+  async function saveHorse(values: HorseFormValues) {
+    if (dialogState.mode !== 'edit') return;
+
+    setServerError(null);
+    const current = queryClient.getQueryData<HorsesQueryData>(horseKeys.all);
+    const latestCachedHorse = current?.horses.find(
+      (horse) => horse.id === dialogState.id,
+    );
+    if (!latestCachedHorse) return;
+
+    const payload = toPayload(latestCachedHorse, values);
+    try {
+      const savedHorse = await updateHorse.mutateAsync({
+        id: latestCachedHorse.id,
+        payload,
+      });
+      setDialogState({ mode: 'none' });
+      setServerError(null);
+      const savedName =
+        typeof savedHorse.name === 'string'
+          ? savedHorse.name
+          : values.name;
+      setSnackbarNotice({
+        message: `Saved ${savedName}`,
+        severity: 'success',
+      });
+    } catch (error) {
+      const description = describeSaveError(error);
+      if (description.kind === 'notFound') {
+        setDialogState({ mode: 'none' });
+        setServerError(null);
+        await query.refetch();
+        setSnackbarNotice({
+          message: description.message,
+          severity: 'error',
+        });
+        return;
+      }
+      setServerError(description.message);
+    }
   }
 
   return (
@@ -47,7 +126,35 @@ export function HorsesPage() {
         onRetry={() => void query.refetch()}
         page={currentPage}
         onPageChange={handlePageChange}
+        onEdit={openEdit}
       />
+      {dialogHorse ? (
+        <HorseFormDialog
+          mode="edit"
+          horse={dialogHorse}
+          open
+          onClose={closeDialog}
+          foodOptions={foodOptions}
+          onSubmit={(values) => saveHorse(values)}
+          isSubmitting={updateHorse.isPending}
+          serverError={serverError}
+        />
+      ) : null}
+      <Snackbar
+        open={snackbarNotice !== null}
+        autoHideDuration={6000}
+        onClose={() => setSnackbarNotice(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          severity={snackbarNotice?.severity ?? 'success'}
+          role="status"
+          aria-live="polite"
+          onClose={() => setSnackbarNotice(null)}
+        >
+          {snackbarNotice?.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }
@@ -62,6 +169,7 @@ interface HorsesContentProps {
     event: MouseEvent<HTMLButtonElement> | null,
     page: number,
   ) => void;
+  onEdit: (horse: Horse) => void;
 }
 
 function HorsesContent({
@@ -71,6 +179,7 @@ function HorsesContent({
   onRetry,
   page,
   onPageChange,
+  onEdit,
 }: HorsesContentProps) {
   if (isLoading) return <HorseTableSkeleton />;
   if (isError && !data) return <FirstLoadError onRetry={onRetry} />;
@@ -84,6 +193,7 @@ function HorsesContent({
       hasRefreshError={isError}
       page={page}
       onPageChange={onPageChange}
+      onEdit={onEdit}
     />
   );
 }
@@ -98,12 +208,13 @@ function HorseTableSkeleton() {
             <TableCell>Favourite food</TableCell>
             <TableCell align="right">Height (cm)</TableCell>
             <TableCell align="right">Weight (kg)</TableCell>
+            <TableCell align="right">Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {Array.from({ length: 10 }, (_, rowIndex) => (
             <TableRow key={rowIndex} data-testid="horse-skeleton-row">
-              {Array.from({ length: 4 }, (_, cellIndex) => (
+              {Array.from({ length: 5 }, (_, cellIndex) => (
                 <TableCell key={cellIndex}>
                   <Skeleton
                     data-testid="horse-skeleton"
@@ -146,6 +257,7 @@ interface HorseListProps {
   hasRefreshError: boolean;
   page: number;
   onPageChange: HorsesContentProps['onPageChange'];
+  onEdit: (horse: Horse) => void;
 }
 
 function HorseList({
@@ -154,6 +266,7 @@ function HorseList({
   hasRefreshError,
   page,
   onPageChange,
+  onEdit,
 }: HorseListProps) {
   return (
     <Stack spacing={2}>
@@ -171,6 +284,7 @@ function HorseList({
         horses={horses}
         page={page}
         onPageChange={onPageChange}
+        onEdit={onEdit}
       />
     </Stack>
   );
