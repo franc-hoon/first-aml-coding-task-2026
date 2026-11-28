@@ -18,14 +18,20 @@ export function toPayload(
 ): HorsePayload {
   const rest: Record<string, unknown> = existing ? { ...existing } : {};
   delete rest.id;
+  delete rest.type;
+  delete rest.classification;
 
   const existingProfile = existing?.profile as Profile | undefined;
   const existingPhysical = existingProfile?.physical;
 
   const profile: Record<string, unknown> = existingProfile ? { ...existingProfile } : {};
+  delete profile.type;
+  delete profile.classification;
   profile.favouriteFood = blank(form.favouriteFood);
 
   const physical: Record<string, unknown> = existingPhysical ? { ...existingPhysical } : {};
+  delete physical.type;
+  delete physical.classification;
   physical.height = blank(form.height);
   physical.weight = blank(form.weight);
   profile.physical = physical;

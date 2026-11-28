@@ -33,4 +33,21 @@ describe('toPayload', () => {
       profile: { favouriteFood: undefined, physical: { height: undefined, weight: undefined } },
     });
   });
+
+  it('never includes type or classification fields', () => {
+    const payload = toPayload({
+      id: 'a',
+      name: 'Poppy',
+      type: 'horse',
+      classification: 'horse',
+      profile: {
+        type: 'pony',
+        classification: 'pony',
+        physical: { type: 'horse', classification: 'horse', height: 200 },
+      },
+    }, { name: 'Poppy', height: 200, weight: 450 });
+
+    expect(JSON.stringify(payload)).not.toContain('"type"');
+    expect(JSON.stringify(payload)).not.toContain('"classification"');
+  });
 });

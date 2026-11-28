@@ -178,6 +178,9 @@ describe('HorsesPage', () => {
       call.method === 'PUT' && call.path === `/horse/${horse.id}`,
     );
     expect(put?.body).not.toHaveProperty('id');
+    expect(put?.body).not.toHaveProperty('type');
+    expect(put?.body).not.toHaveProperty('classification');
+    expect(JSON.stringify(put?.body)).not.toContain('EquineType');
     expect(put?.body).toMatchObject({
       name: 'Poppy',
       extraHorse: 'keep-me',
@@ -236,6 +239,8 @@ describe('HorsesPage', () => {
     const put = api.calls.find((call) => call.method === 'PUT' && call.path === '/horse');
     expect(put?.body).toMatchObject({ name: 'New horse' });
     expect(put?.body).not.toHaveProperty('id');
+    expect(put?.body).not.toHaveProperty('type');
+    expect(put?.body).not.toHaveProperty('classification');
     expect(await screen.findByText('Added New horse')).toBeVisible();
     expect(screen.getByText('11–11 of 11')).toBeVisible();
     expect(screen.getByText('New horse')).toBeVisible();
