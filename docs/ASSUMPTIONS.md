@@ -39,11 +39,9 @@ Task 6 (compare), sorting, filtering by type, delete, a separate read-only detai
 
 ## Where I overrode or corrected AI-generated code
 
-<!-- Record only real incidents. Format:
-- **What the AI produced:** …
-- **Why it was wrong or risky:** …
-- **What I changed:** … (commit abc1234)
--->
+- **What the AI produced:** Made height and weight optional when adding a horse
+- **Why it was wrong or risky:** drives classification and is a core characteristic of a horse.
+
 
 ## Weaknesses in my own solution
 
@@ -52,5 +50,7 @@ Known by design:
 - No sorting or filtering, so large lists are harder to navigate.
 - Last-write-wins can overwrite a colleague's edit.
 - Food options aren't persisted, so spelling variants can still creep in.
+- Code quality isn't as good as I'd like. Not enough time to review everything closely.
+- Pretty UI was a nice-to-have and rushed. Functionality was the main focus of this project. You will see inline styles here and there.
 
 <!-- Add anything else I judge weak after building. -->
