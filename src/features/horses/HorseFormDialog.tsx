@@ -51,7 +51,7 @@ export function HorseFormDialog({
       <DialogTitle id="horse-form-dialog-title">
         {mode === 'edit' ? 'Edit horse' : 'Add horse'}
       </DialogTitle>
-      <DialogContent sx={{ pt: 3 }}>
+      <DialogContent sx={{ '&&': { pt: 3 } }}>
         <HorseForm
           key={mode === 'edit' ? horse?.id : 'add-horse'}
           initialHorse={mode === 'edit' ? horse : undefined}
