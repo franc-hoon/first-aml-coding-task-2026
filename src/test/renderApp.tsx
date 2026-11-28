@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 
-export function renderApp() {
+export function renderApp(horseTimeoutMs?: number) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -18,7 +18,7 @@ export function renderApp() {
 
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <App />
+      <App horseTimeoutMs={horseTimeoutMs} />
     </QueryClientProvider>,
   );
 
