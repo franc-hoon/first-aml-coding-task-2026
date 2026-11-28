@@ -1,10 +1,4 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { Dialog, DialogContent, DialogTitle, useMediaQuery, useTheme } from '@mui/material';
 import type { Horse } from '../../api/schemas';
 import { HorseForm } from './HorseForm';
 import type { HorseFormValues } from './formSchema';
@@ -46,12 +40,15 @@ export function HorseFormDialog({
       open={open}
       onClose={(_event, reason) => close(reason)}
       fullScreen={fullScreen}
+      fullWidth
+      maxWidth="sm"
+      scroll="paper"
       aria-labelledby="horse-form-dialog-title"
     >
-      <DialogTitle id="horse-form-dialog-title">
+      <DialogTitle id="horse-form-dialog-title" sx={{ px: 3, pt: 3, pb: 0.5, fontWeight: 700 }}>
         {mode === 'edit' ? 'Edit horse' : 'Add horse'}
       </DialogTitle>
-      <DialogContent sx={{ '&&': { pt: 3 } }}>
+      <DialogContent sx={{ '&&': { pt: 0.5, px: 3, pb: 3 } }}>
         <HorseForm
           key={mode === 'edit' ? horse?.id : 'add-horse'}
           initialHorse={mode === 'edit' ? horse : undefined}

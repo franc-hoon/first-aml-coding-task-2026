@@ -10,7 +10,7 @@ function App({ horseTimeoutMs }: AppProps = {}) {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Container component="main" sx={{ py: 4 }}>
+      <Container component="main" maxWidth="lg" sx={{ py: { xs: 3, sm: 4, md: 6 } }}>
         <HorsesPage timeoutMs={horseTimeoutMs} />
       </Container>
     </ThemeProvider>

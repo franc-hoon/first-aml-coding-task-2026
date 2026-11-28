@@ -1,23 +1,10 @@
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Stack,
-  TextField,
-} from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Stack, TextField } from '@mui/material';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { Horse } from '../../api/schemas';
-import {
-  horseFormSchema,
-  toFormInput,
-} from './formSchema';
-import type {
-  HorseFormInput,
-  HorseFormValues,
-} from './formSchema';
+import { horseFormSchema, toFormInput } from './formSchema';
+import type { HorseFormInput, HorseFormValues } from './formSchema';
 import { classify, typeLabel } from '../../domain/classify';
 import { FoodAutocomplete } from './FoodAutocomplete';
 
@@ -58,9 +45,7 @@ export function HorseForm({
   }, []);
 
   const submitDisabled =
-    isSubmitting ||
-    submissionPending ||
-    (requireChanges && !form.formState.isDirty);
+    isSubmitting || submissionPending || (requireChanges && !form.formState.isDirty);
   const cancelDisabled = isSubmitting || submissionPending;
 
   async function handleSubmit(values: HorseFormValues) {
@@ -76,15 +61,8 @@ export function HorseForm({
   }
 
   async function handleFailedSubmit() {
-    const fieldOrder: Array<keyof HorseFormInput> = [
-      'name',
-      'favouriteFood',
-      'height',
-      'weight',
-    ];
-    const firstInvalid = fieldOrder.find(
-      (field) => form.formState.errors[field],
-    );
+    const fieldOrder: Array<keyof HorseFormInput> = ['name', 'favouriteFood', 'height', 'weight'];
+    const firstInvalid = fieldOrder.find((field) => form.formState.errors[field]);
     if (firstInvalid === 'name') {
       form.setFocus('name');
     } else if (firstInvalid) {
@@ -101,13 +79,7 @@ export function HorseForm({
         void form.handleSubmit(handleSubmit, handleFailedSubmit)(event);
       }}
     >
-      <Stack spacing={2}>
-        {serverError ? (
-          <Alert severity="error" role="alert">
-            {serverError}
-          </Alert>
-        ) : null}
-
+      <Stack spacing={1.5}>
         <Controller
           control={form.control}
           name="name"
@@ -121,7 +93,7 @@ export function HorseForm({
               label="Name"
               required
               error={Boolean(fieldState.error)}
-              helperText={fieldState.error?.message}
+              helperText={fieldState.error?.message ?? ' '}
               fullWidth
             />
           )}
@@ -201,34 +173,64 @@ export function HorseForm({
                 htmlInput: { step: 'any' },
               }}
               error={Boolean(fieldState.error)}
-              helperText={
-                fieldState.error?.message ?? 'Allowed range: 10–2000 kg'
-              }
+              helperText={fieldState.error?.message ?? 'Allowed range: 10–2000 kg'}
               fullWidth
             />
           )}
         />
 
-        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-          <Button
-            type="button"
-            onClick={onCancel}
-            disabled={cancelDisabled}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{
+            alignItems: { xs: 'stretch', sm: 'center' },
+            justifyContent: 'space-between',
+            minHeight: { sm: 40 },
+          }}
+        >
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: { sm: 36 },
+              display: 'flex',
+              alignItems: 'center',
+            }}
           >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={submitDisabled}
-            startIcon={
-              isSubmitting || submissionPending ? (
-                <CircularProgress size={16} />
-              ) : undefined
-            }
-          >
-            {submitLabel}
-          </Button>
+            {serverError ? (
+              <Alert
+                severity="error"
+                role="alert"
+                sx={{
+                  width: '100%',
+                  height: 36,
+                  boxSizing: 'border-box',
+                  alignItems: 'center',
+                  '& .MuiAlert-message': {
+                    maxHeight: '2rem',
+                    overflowY: 'auto',
+                  },
+                }}
+              >
+                {serverError}
+              </Alert>
+            ) : null}
+          </Box>
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            <Button type="button" onClick={onCancel} disabled={cancelDisabled}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={submitDisabled}
+              startIcon={
+                isSubmitting || submissionPending ? <CircularProgress size={16} /> : undefined
+              }
+            >
+              {submitLabel}
+            </Button>
+          </Stack>
         </Stack>
       </Stack>
     </Box>

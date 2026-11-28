@@ -1,3 +1,14 @@
 body {
   margin: 0;
+  min-width: 320px;
+  background: #f4f7f5;
+  color: #1e2b27;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
 }
