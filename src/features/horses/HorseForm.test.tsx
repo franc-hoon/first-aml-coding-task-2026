@@ -24,6 +24,26 @@ describe('HorseForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('blocks missing height and weight', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <HorseForm
+        foodOptions={[]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+        submitLabel="Save"
+      />,
+    );
+
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Poppy');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Enter a height')).toBeVisible();
+    expect(screen.getByText('Enter a weight')).toBeVisible();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('submits trimmed names and parsed numbers', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
@@ -91,6 +111,8 @@ describe('HorseForm', () => {
     );
 
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Poppy');
+    await user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '198');
+    await user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
     const food = screen.getByRole('combobox', { name: 'Favourite food (optional)' });
     await user.type(food, 'Carrots');
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -99,8 +121,8 @@ describe('HorseForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       name: 'Poppy',
       favouriteFood: undefined,
-      height: undefined,
-      weight: undefined,
+      height: 198,
+      weight: 450,
     });
   });
 

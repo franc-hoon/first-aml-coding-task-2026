@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 1.0 |
 | **Date** | 27 November 2026 |
-| **Scope** | Tasks 1–5 implemented. Task 6 (comparison) designed but not implemented. |
+| **Scope** | Tasks 1–5 implemented; the final hardening pass is implemented. Task 6 (comparison) designed but not implemented. |
 | **Stack** | Vite · React · TypeScript · Material UI · TanStack Query · React Hook Form · zod · Vitest |
 
 ---
@@ -250,8 +250,8 @@ A row click or the Edit button opens a dialog containing the shared `HorseForm`.
 |---|---|---|
 | Name | Text | **Required**, trimmed, 1–60 characters |
 | Favourite food | `Autocomplete` (`freeSolo`), searchable, clearable | Optional, trimmed, ≤ 60 characters |
-| Height (cm) | Number input, decimals allowed (`step="any"`) | Optional, 30–250 |
-| Weight (kg) | Number input, decimals allowed | Optional, 10–2000 |
+| Height (cm) | Number input, decimals allowed (`step="any"`) | **Required**, 30–250 |
+| Weight (kg) | Number input, decimals allowed | **Required**, 10–2000 |
 | `id` | Not rendered | Never editable |
 
 **Name is editable.** The API offers no delete (R5), so a mistake made when adding a horse could otherwise never be corrected. A horse is identified by `id`, so renaming does not affect identity or the cache.
@@ -278,12 +278,12 @@ The numeric bounds are sanity checks, not business rules, wide enough for miniat
 3. On success, replace the cached row with the server response, close the dialog and show a confirmation. If the response is unusable, merge payload and id instead.
 4. On failure the dialog stays open, input is preserved and an inline error appears (§8).
 
-**Acceptance:** an empty name blocks submit and sends no request; unedited fields (including any added to the API later) survive a save; a `500` leaves the dialog open with values intact; clearing weight omits it from the payload.
+**Acceptance:** empty name, height or weight blocks submit and sends no request; unedited fields (including any added to the API later) survive a save; a `500` leaves the dialog open with values intact.
 
 ### Task 5 — Add a horse
 
 - **Entry point:** an "Add horse" button above the table.
-- **Form:** the same dialog and `HorseForm` in `add` mode. Only name is required.
+- **Form:** the same dialog and `HorseForm` in `add` mode. Name, height and weight are required; favourite food is optional.
 - **Create:** `PUT /horse`. The response is a bare JSON string id (A3). The new row is `{ id, ...payload }`, appended to the cache.
 - **After success:** close the dialog, jump to the last page, show "Added *name*" in an `aria-live` snackbar.
 - **Duplicate names** are permitted; the brief does not forbid them.
@@ -316,6 +316,9 @@ src/
     http.ts            # request(), ApiError, timeout/abort, error normalisation
     schemas.ts         # zod: Horse (loose), parseHorses(), parseCreatedId()
     horses.ts          # fetchHorses, createHorse, updateHorse
+  app/
+    ErrorBoundary.tsx  # top-level render-error fallback
+    queryClient.ts     # shared TanStack Query configuration
   domain/              # pure functions: no React, no MUI
     classify.ts
     foods.ts           # normaliseFood(), buildFoodOptions()
@@ -450,6 +453,8 @@ Rules: input is never lost on failure; writes are never retried automatically; r
 
 Tests target the places where defects would be costly: data loss, duplicate records, wrong classification, non-happy API paths and compliance with "10 per page". They deliberately exclude MUI internals, styling, snapshots and exact copy.
 
+The shared test setup fails on unexpected `console.error` and `console.warn` calls. Individual tests may explicitly allow a known console call, such as the render exception covered by the error-boundary test.
+
 | # | Level | Behaviour | Protects against |
 |---|---|---|---|
 | 1 | Unit | `classify`: 147.99 and 148 → pony; 148.01 → horse; `undefined`, `null`, `0`, `NaN` → unknown | Wrong classification |
@@ -462,8 +467,12 @@ Tests target the places where defects would be costly: data loss, duplicate reco
 | 8 | Integration | Add: empty name blocks and sends nothing; success appends the row and moves to its page; body has no `id` | Task 5 |
 | 9 | Integration | Add: a double-click sends exactly one request | Duplicate records |
 | 10 | Integration | Edit: success updates the row; a `500` keeps the dialog open with values preserved | Task 4, input loss |
-
-Further tests if time allows: the food "Add option" path, slow-response loading state, timeout path, and no value leakage between horses.
+| 11 | Integration | Food "Add option" creates a new derived option that is offered again | Derived option discovery |
+| 12 | Integration | A delayed list shows loading skeletons, then appears | Slow response |
+| 13 | Integration | Short list timeout shows an error and Retry recovers; a slow save reports an ambiguous outcome | Timeout and resilience |
+| 14 | Integration | Edit receives `404`, closes the dialog and refetches | Stale horse handling |
+| 15 | Integration | Cancelled edit values do not leak into another horse | Form remounting |
+| 16 | Integration | The top-level boundary renders its reload fallback; expected boundary console output is explicitly allowed | Render failures |
 
 End-to-end tests against the real container are a recommended later addition.
 

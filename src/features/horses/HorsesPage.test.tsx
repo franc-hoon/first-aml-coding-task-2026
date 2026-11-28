@@ -224,7 +224,7 @@ describe('HorsesPage', () => {
     )).toBe(true);
   });
 
-  it('adds a name-only horse without an id and jumps to the last page', async () => {
+  it('adds a complete horse without an id and jumps to the last page', async () => {
     const api = mockApi(makeHorses(10));
     const app = renderApp();
     await screen.findByText('Horse 1');
@@ -232,12 +232,17 @@ describe('HorsesPage', () => {
     await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
     expect(await screen.findByRole('dialog', { name: 'Add horse' })).toBeVisible();
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'New horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
     await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add horse' })).not.toBeInTheDocument());
     expect(api.calls.filter((call) => call.method === 'PUT' && call.path === '/horse')).toHaveLength(1);
     const put = api.calls.find((call) => call.method === 'PUT' && call.path === '/horse');
-    expect(put?.body).toMatchObject({ name: 'New horse' });
+    expect(put?.body).toMatchObject({
+      name: 'New horse',
+      profile: { physical: { height: 160, weight: 450 } },
+    });
     expect(put?.body).not.toHaveProperty('id');
     expect(put?.body).not.toHaveProperty('type');
     expect(put?.body).not.toHaveProperty('classification');
@@ -253,6 +258,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Double horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     await app.user.dblClick(screen.getByRole('button', { name: 'Add horse' }));
 
@@ -267,6 +274,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rejected');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', () =>
@@ -288,6 +297,8 @@ describe('HorsesPage', () => {
     await screen.findByText('Existing');
     await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Unknown');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', () => HttpResponse.error()),
@@ -360,6 +371,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Retry horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', () => {
@@ -383,6 +396,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Slow horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', async () => {
@@ -395,5 +410,73 @@ describe('HorsesPage', () => {
     await app.user.keyboard('{Escape}');
     await app.user.click(document.body);
     expect(screen.getByRole('dialog', { name: 'Add horse' })).toBeVisible();
+  });
+
+  it('shows a timeout error for a slow list and Retry recovers', async () => {
+    let slow = true;
+    server.use(
+      http.get('http://localhost:3016/horse', async () => {
+        if (slow) await delay(100);
+        return HttpResponse.json(makeHorses(2));
+      }),
+    );
+    const app = renderApp(10);
+
+    expect(await screen.findByText("Couldn't load horses. Is the API running?")).toBeVisible();
+    slow = false;
+    await app.user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Horse 1')).toBeVisible();
+  });
+
+  it('closes an edit and refetches when the server returns 404', async () => {
+    const horse = makeHorse({ name: 'Poppy' });
+    const api = mockApi([horse]);
+    const app = renderApp();
+    await screen.findByText('Poppy');
+    await app.user.click(screen.getByRole('button', { name: 'Edit Poppy' }));
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), '!');
+
+    server.use(
+      http.put(`http://localhost:3016/horse/${horse.id}`, () =>
+        HttpResponse.json({ title: 'Not found' }, { status: 404 }),
+      ),
+    );
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This horse no longer exists.');
+    expect(screen.queryByRole('dialog', { name: 'Edit horse' })).not.toBeInTheDocument();
+    await waitFor(() => expect(api.calls.filter((call) =>
+      call.method === 'GET' && call.path === '/horse',
+    ).length).toBeGreaterThan(1));
+  });
+
+  it('does not leak form values between horses', async () => {
+    const horseA = makeHorse({ name: 'Horse A', profile: { favouriteFood: 'Apples' } });
+    const horseB = makeHorse({ name: 'Horse B', profile: { favouriteFood: 'Oats' } });
+    mockApi([horseA, horseB]);
+    const app = renderApp();
+    await screen.findByText('Horse A');
+
+    await app.user.click(screen.getByRole('button', { name: 'Edit Horse A' }));
+    await app.user.clear(screen.getByRole('textbox', { name: 'Name' }));
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Unsaved A');
+    await app.user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await app.user.click(screen.getByRole('button', { name: 'Edit Horse B' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Horse B');
+    expect(screen.getByRole('combobox', { name: 'Favourite food (optional)' })).toHaveValue('Oats');
+  });
+
+  it('returns keyboard focus to the Edit trigger after close', async () => {
+    mockApi([makeHorse({ name: 'Poppy' })]);
+    const app = renderApp();
+    await screen.findByText('Poppy');
+    const trigger = screen.getByRole('button', { name: 'Edit Poppy' });
+
+    await app.user.click(trigger);
+    expect(await screen.findByRole('dialog', { name: 'Edit horse' })).toBeVisible();
+    await app.user.keyboard('{Escape}');
+
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 });

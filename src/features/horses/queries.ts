@@ -13,10 +13,10 @@ export interface HorsesQueryData {
   skipped: number;
 }
 
-export function useHorses() {
+export function useHorses(timeoutMs?: number) {
   return useQuery<HorsesQueryData>({
     queryKey: horseKeys.all,
-    queryFn: ({ signal }) => fetchHorses(signal),
+    queryFn: ({ signal }) => fetchHorses(signal, timeoutMs),
   });
 }
 

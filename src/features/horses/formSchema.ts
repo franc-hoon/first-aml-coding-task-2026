@@ -22,7 +22,13 @@ function optionalNumber(
   ctx: z.RefinementCtx,
   bounds: { min: number; max: number; unit: string },
 ): number | undefined {
-  if (value.trim() === '') return undefined;
+  if (value.trim() === '') {
+    ctx.addIssue({
+      code: 'custom',
+      message: bounds.unit === 'cm' ? 'Enter a height' : 'Enter a weight',
+    });
+    return undefined;
+  }
 
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {

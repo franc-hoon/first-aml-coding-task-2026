@@ -6,8 +6,11 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 export type HorsePayload = Omit<Horse, 'id'>;
 
-export async function fetchHorses(signal?: AbortSignal) {
-  const raw = await request<unknown>(`${BASE}/horse`, { signal });
+export async function fetchHorses(
+  signal?: AbortSignal,
+  timeoutMs?: number,
+) {
+  const raw = await request<unknown>(`${BASE}/horse`, { signal, timeoutMs });
   return parseHorses(raw);
 }
 
