@@ -1,11 +1,7 @@
 import type { Horse, Profile } from '../api/schemas';
+import type { HorseFormValues } from '../features/horses/formSchema';
 
-export interface HorseFormValues {
-  name: string;
-  favouriteFood?: string;
-  height?: number;
-  weight?: number;
-}
+export type { HorseFormValues } from '../features/horses/formSchema';
 
 export type HorsePayload = Omit<Horse, 'id'>;
 
