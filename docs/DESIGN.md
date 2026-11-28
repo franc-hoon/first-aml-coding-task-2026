@@ -158,19 +158,23 @@ The proxy applies to development and preview only. A deployment would serve the 
 - Setup: `@testing-library/dom` installed explicitly (RTL v16 peer); `onUnhandledRequest: 'error'`; a `renderApp()` helper creating a fresh `QueryClient` per test (`retry: false`, `gcTime: 0`).
 
 ### 4.7 Tooling
-ESLint, Prettier and `tsc`. Scripts: `dev`, `build`, `test`, `lint`, `typecheck`.
+ESLint, Prettier and `tsc`. Scripts: `dev`, `build`, `preview`, `test`, `test:watch`, `lint`, `typecheck`, `format`.
 
-### 4.8 Versions (as of 27 November 2026; pin exact versions at scaffold time)
+### 4.8 Versions (as of 28 November 2026; exact versions pinned in `package.json`)
 
 | Package | Expected |
 |---|---|
-| `react`, `react-dom` | 19.x |
-| `vite`, `@vitejs/plugin-react` | 8.x, 6.x (current Node LTS) |
-| `@mui/material`, `@mui/icons-material` | 9.x (matching), plus `@emotion/react`, `@emotion/styled` |
-| `@tanstack/react-query` | 5.x |
-| `react-hook-form`, `zod`, `@hookform/resolvers` | 7.x, 4.x, 5.x (≥ 5.4.2 for zod 4.3 typings) |
-| `vitest`, `jsdom`, `@testing-library/react` 16.x, `/dom`, `/user-event`, `/jest-dom` | current stable |
-| `msw` | 2.x |
+| `react`, `react-dom` | `19.3.1` |
+| `vite`, `@vitejs/plugin-react` | `8.4.0`, `6.3.0` |
+| `typescript` | `6.0.3` |
+| `@mui/material`, `@mui/icons-material` | `9.6.0`, `9.6.0` |
+| `@emotion/react`, `@emotion/styled` | `11.14.0`, `11.14.1` |
+| `@tanstack/react-query` | `5.108.4` |
+| `react-hook-form`, `zod`, `@hookform/resolvers` | `7.92.0`, `4.6.7`, `5.9.2` |
+| `vitest`, `jsdom`, `msw` | `5.1.2`, `31.0.1`, `2.15.0` |
+| `@testing-library/react`, `/dom`, `/user-event`, `/jest-dom` | `16.3.3`, `10.4.2`, `14.6.13`, `8.0.0` |
+| `eslint`, `@eslint/js`, `typescript-eslint` | `10.16.0`, `10.0.1`, `8.74.0` |
+| `prettier` | `3.10.1` |
 
 ---
 
