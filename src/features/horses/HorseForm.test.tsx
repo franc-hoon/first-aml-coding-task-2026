@@ -49,6 +49,35 @@ describe('HorseForm', () => {
     });
   });
 
+  it('shows live height classification and hides it for invalid values', async () => {
+    const user = userEvent.setup();
+    render(
+      <HorseForm
+        foodOptions={[]}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        submitLabel="Save"
+      />,
+    );
+
+    const height = screen.getByRole('spinbutton', { name: 'Height (cm)' });
+    await user.type(height, '120');
+    expect(screen.getByText('Classified as: Pony')).toBeVisible();
+    expect(screen.getByText(/Allowed range: 30–250 cm/)).toBeVisible();
+
+    await user.clear(height);
+    await user.type(height, '150');
+    expect(screen.getByText('Classified as: Horse')).toBeVisible();
+
+    await user.clear(height);
+    expect(screen.queryByText(/Classified as:/)).not.toBeInTheDocument();
+
+    await user.type(height, '300');
+    await user.tab();
+    expect(await screen.findByText('Height must be between 30 and 250 cm')).toBeVisible();
+    expect(screen.queryByText(/Classified as:/)).not.toBeInTheDocument();
+  });
+
   it('allows typed favourite food to be cleared', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();

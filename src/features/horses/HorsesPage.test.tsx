@@ -45,6 +45,30 @@ describe('HorsesPage', () => {
     expect(screen.queryByText(makeHorses(1)[0].id)).not.toBeInTheDocument();
   });
 
+  it('shows horse, pony, and unknown type labels', async () => {
+    mockApi([
+      makeHorse({
+        name: 'Tall horse',
+        profile: { physical: { height: 200, weight: 450 } },
+      }),
+      makeHorse({
+        name: 'Short horse',
+        profile: { physical: { height: 120, weight: 450 } },
+      }),
+      makeHorse({ name: 'Unknown type', profile: undefined }),
+    ]);
+    renderApp();
+
+    await screen.findByText('Tall horse');
+    const table = screen.getByRole('table', { name: 'Horses and ponies' });
+    expect(within(table).getByRole('columnheader', { name: 'Type' })).toBeVisible();
+
+    const rows = within(table).getAllByRole('row');
+    expect(within(rows[1]).getByText('Horse')).toBeVisible();
+    expect(within(rows[2]).getByText('Pony')).toBeVisible();
+    expect(within(rows[3]).getAllByRole('cell')[4]).toHaveTextContent('-');
+  });
+
   it('loads after a delay and shows 10 skeleton rows', async () => {
     server.use(
       http.get('http://localhost:3016/horse', async () => {
@@ -154,6 +178,9 @@ describe('HorsesPage', () => {
       call.method === 'PUT' && call.path === `/horse/${horse.id}`,
     );
     expect(put?.body).not.toHaveProperty('id');
+    expect(put?.body).not.toHaveProperty('type');
+    expect(put?.body).not.toHaveProperty('classification');
+    expect(JSON.stringify(put?.body)).not.toContain('EquineType');
     expect(put?.body).toMatchObject({
       name: 'Poppy',
       extraHorse: 'keep-me',
@@ -212,6 +239,8 @@ describe('HorsesPage', () => {
     const put = api.calls.find((call) => call.method === 'PUT' && call.path === '/horse');
     expect(put?.body).toMatchObject({ name: 'New horse' });
     expect(put?.body).not.toHaveProperty('id');
+    expect(put?.body).not.toHaveProperty('type');
+    expect(put?.body).not.toHaveProperty('classification');
     expect(await screen.findByText('Added New horse')).toBeVisible();
     expect(screen.getByText('11–11 of 11')).toBeVisible();
     expect(screen.getByText('New horse')).toBeVisible();
