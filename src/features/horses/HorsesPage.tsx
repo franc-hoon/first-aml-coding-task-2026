@@ -5,6 +5,7 @@ import {
   Alert,
   Box,
   Button,
+  Paper,
   Snackbar,
   Skeleton,
   Stack,
@@ -37,9 +38,7 @@ interface HorsesPageProps {
 export function HorsesPage({ timeoutMs }: HorsesPageProps = {}) {
   const [page, setPage] = useState(0);
   const [dialogState, setDialogState] = useState<
-    | { mode: 'edit'; id: string }
-    | { mode: 'add' }
-    | { mode: 'none' }
+    { mode: 'edit'; id: string } | { mode: 'add' } | { mode: 'none' }
   >({ mode: 'none' });
   const [serverError, setServerError] = useState<string | null>(null);
   const [snackbarNotice, setSnackbarNotice] = useState<{
@@ -61,10 +60,7 @@ export function HorsesPage({ timeoutMs }: HorsesPageProps = {}) {
       ? query.data?.horses.find((horse) => horse.id === dialogState.id)
       : undefined;
 
-  function handlePageChange(
-    _event: MouseEvent<HTMLButtonElement> | null,
-    nextPage: number,
-  ) {
+  function handlePageChange(_event: MouseEvent<HTMLButtonElement> | null, nextPage: number) {
     setPage(nextPage);
   }
 
@@ -108,9 +104,7 @@ export function HorsesPage({ timeoutMs }: HorsesPageProps = {}) {
     if (dialogState.mode !== 'edit') return;
 
     const current = queryClient.getQueryData<HorsesQueryData>(horseKeys.all);
-    const latestCachedHorse = current?.horses.find(
-      (horse) => horse.id === dialogState.id,
-    );
+    const latestCachedHorse = current?.horses.find((horse) => horse.id === dialogState.id);
     if (!latestCachedHorse) return;
 
     const payload = toPayload(latestCachedHorse, values);
@@ -121,10 +115,7 @@ export function HorsesPage({ timeoutMs }: HorsesPageProps = {}) {
       });
       setDialogState({ mode: 'none' });
       setServerError(null);
-      const savedName =
-        typeof savedHorse.name === 'string'
-          ? savedHorse.name
-          : values.name;
+      const savedName = typeof savedHorse.name === 'string' ? savedHorse.name : values.name;
       setSnackbarNotice({
         message: `Saved ${savedName}`,
         severity: 'success',
@@ -148,13 +139,27 @@ export function HorsesPage({ timeoutMs }: HorsesPageProps = {}) {
   return (
     <Box>
       <Stack
-        direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        sx={{
+          alignItems: { xs: 'stretch', sm: 'center' },
+          justifyContent: 'space-between',
+          mb: 4,
+        }}
       >
-        <Typography component="h1" variant="h4">
-          Horses &amp; ponies
-        </Typography>
-        <Button variant="contained" onClick={openAdd}>
+        <Box>
+          <Typography component="h1" variant="h4">
+            Horses &amp; ponies
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            Manage your horse records
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          onClick={openAdd}
+          sx={{ alignSelf: { xs: 'flex-start', sm: 'auto' } }}
+        >
           Add horse
         </Button>
       </Stack>
@@ -215,10 +220,7 @@ interface HorsesContentProps {
   data: HorsesQueryData | undefined;
   onRetry: () => void;
   page: number;
-  onPageChange: (
-    event: MouseEvent<HTMLButtonElement> | null,
-    page: number,
-  ) => void;
+  onPageChange: (event: MouseEvent<HTMLButtonElement> | null, page: number) => void;
   onEdit: (horse: Horse) => void;
   onAdd: () => void;
 }
@@ -252,21 +254,26 @@ function HorsesContent({
 
 function HorseTableSkeleton() {
   return (
-    <TableContainer>
-      <Table aria-label="Horses and ponies">
+    <TableContainer
+      component={Paper}
+      variant="outlined"
+      sx={{ overflowX: 'auto', borderRadius: 3 }}
+    >
+      <Table aria-label="Horses and ponies" sx={{ minWidth: 720 }}>
         <TableHead>
           <TableRow>
             <TableCell>Name</TableCell>
             <TableCell>Favourite food</TableCell>
             <TableCell align="right">Height (cm)</TableCell>
             <TableCell align="right">Weight (kg)</TableCell>
+            <TableCell>Type</TableCell>
             <TableCell align="right">Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {Array.from({ length: 10 }, (_, rowIndex) => (
             <TableRow key={rowIndex} data-testid="horse-skeleton-row">
-              {Array.from({ length: 5 }, (_, cellIndex) => (
+              {Array.from({ length: 6 }, (_, cellIndex) => (
                 <TableCell key={cellIndex}>
                   <Skeleton
                     data-testid="horse-skeleton"
@@ -329,22 +336,15 @@ function HorseList({
 }: HorseListProps) {
   return (
     <Stack spacing={2}>
-      {hasRefreshError ? (
-        <Alert severity="info">Couldn't refresh</Alert>
-      ) : null}
+      {hasRefreshError ? <Alert severity="info">Couldn't refresh</Alert> : null}
       {skipped > 0 ? (
         <Alert severity="warning">
           {skipped === 1
-            ? '1 record couldn\'t be displayed.'
+            ? "1 record couldn't be displayed."
             : `${skipped} records couldn't be displayed.`}
         </Alert>
       ) : null}
-      <HorseTable
-        horses={horses}
-        page={page}
-        onPageChange={onPageChange}
-        onEdit={onEdit}
-      />
+      <HorseTable horses={horses} page={page} onPageChange={onPageChange} onEdit={onEdit} />
     </Stack>
   );
 }

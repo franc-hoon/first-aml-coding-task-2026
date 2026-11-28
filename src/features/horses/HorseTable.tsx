@@ -1,5 +1,7 @@
 import {
   Button,
+  Chip,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -22,21 +24,16 @@ interface HorseTableProps {
 
 const ROWS_PER_PAGE = 10;
 
-export function HorseTable({
-  horses,
-  page,
-  onPageChange,
-  onEdit,
-}: HorseTableProps) {
-  const visibleHorses = horses.slice(
-    page * ROWS_PER_PAGE,
-    (page + 1) * ROWS_PER_PAGE,
-  );
+export function HorseTable({ horses, page, onPageChange, onEdit }: HorseTableProps) {
+  const visibleHorses = horses.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
 
   return (
-    <>
+    <Paper
+      variant="outlined"
+      sx={{ borderRadius: 3, overflow: 'hidden', backgroundColor: 'background.paper' }}
+    >
       <TableContainer sx={{ overflowX: 'auto' }}>
-        <Table aria-label="Horses and ponies">
+        <Table aria-label="Horses and ponies" sx={{ minWidth: 720 }}>
           <TableHead>
             <TableRow>
               <TableCell>Name</TableCell>
@@ -48,44 +45,56 @@ export function HorseTable({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visibleHorses.map((horse) => (
-              <TableRow
-                key={horse.id}
-                hover
-                sx={{ cursor: 'pointer' }}
-                onClick={() => onEdit(horse)}
-              >
-                <TableCell>{display(horse.name)}</TableCell>
-                <TableCell>
-                  {display(horse.profile?.favouriteFood)}
-                </TableCell>
-                <TableCell align="right">
-                  {formatNumber(horse.profile?.physical?.height)}
-                </TableCell>
-                <TableCell align="right">
-                  {formatNumber(horse.profile?.physical?.weight)}
-                </TableCell>
-                <TableCell>
-                  {typeLabel(classify(horse.profile)) ?? '-'}
-                </TableCell>
-                <TableCell align="right">
-                  <Button
-                    size="small"
-                    aria-label={
-                      horse.name?.trim()
-                        ? `Edit ${horse.name.trim()}`
-                        : 'Edit horse'
-                    }
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onEdit(horse);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {visibleHorses.map((horse) => {
+              const classification = typeLabel(classify(horse.profile));
+
+              return (
+                <TableRow
+                  key={horse.id}
+                  hover
+                  sx={{ cursor: 'pointer' }}
+                  onClick={() => onEdit(horse)}
+                >
+                  <TableCell>{display(horse.name)}</TableCell>
+                  <TableCell>{display(horse.profile?.favouriteFood)}</TableCell>
+                  <TableCell align="right">
+                    {formatNumber(horse.profile?.physical?.height)}
+                  </TableCell>
+                  <TableCell align="right">
+                    {formatNumber(horse.profile?.physical?.weight)}
+                  </TableCell>
+                  <TableCell>
+                    {classification ? (
+                      <Chip
+                        label={classification}
+                        size="small"
+                        sx={{
+                          height: 26,
+                          borderRadius: 1.5,
+                          fontWeight: 650,
+                          backgroundColor: classification === 'Pony' ? '#edf2f7' : '#e8f3ef',
+                          color: classification === 'Pony' ? '#49617a' : '#17634f',
+                        }}
+                      />
+                    ) : (
+                      '-'
+                    )}
+                  </TableCell>
+                  <TableCell align="right">
+                    <Button
+                      size="small"
+                      aria-label={horse.name?.trim() ? `Edit ${horse.name.trim()}` : 'Edit horse'}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onEdit(horse);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </TableContainer>
@@ -97,6 +106,6 @@ export function HorseTable({
         rowsPerPage={ROWS_PER_PAGE}
         rowsPerPageOptions={[10]}
       />
-    </>
+    </Paper>
   );
 }

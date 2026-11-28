@@ -27,14 +27,10 @@ export function FoodAutocomplete({
 
   const query = normaliseFood(inputValue);
   const queryKey = foodKey(query);
-  const hasExactMatch =
-    queryKey !== '' &&
-    options.some((option) => foodKey(option) === queryKey);
+  const hasExactMatch = queryKey !== '' && options.some((option) => foodKey(option) === queryKey);
 
   const filteredOptions: FoodOption[] = options
-    .filter((option) =>
-      foodKey(option).includes(queryKey),
-    )
+    .filter((option) => foodKey(option).includes(queryKey))
     .map((option) => ({ label: option, value: option }));
 
   if (query && !hasExactMatch) {
@@ -47,19 +43,15 @@ export function FoodAutocomplete({
       options={filteredOptions}
       value={
         value
-          ? (options.find((option) => option === value)
-              ? { label: value, value }
-              : { label: value, value })
+          ? options.find((option) => option === value)
+            ? { label: value, value }
+            : { label: value, value }
           : null
       }
       inputValue={inputValue}
-      getOptionLabel={(option) =>
-        typeof option === 'string' ? option : option.label
-      }
+      getOptionLabel={(option) => (typeof option === 'string' ? option : option.label)}
       isOptionEqualToValue={(option, selected) =>
-        typeof selected === 'string'
-          ? option.label === selected
-          : option.label === selected.label
+        typeof selected === 'string' ? option.label === selected : option.label === selected.label
       }
       onInputChange={(_event, nextInputValue, reason) => {
         if (reason === 'reset') return;
@@ -90,7 +82,7 @@ export function FoodAutocomplete({
           {...params}
           label="Favourite food (optional)"
           error={Boolean(error)}
-          helperText={error?.message}
+          helperText={error?.message ?? ' '}
         />
       )}
     />
