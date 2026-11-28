@@ -30,7 +30,11 @@ import type { HorsesQueryData } from './queries';
 
 const ROWS_PER_PAGE = 10;
 
-export function HorsesPage() {
+interface HorsesPageProps {
+  timeoutMs?: number;
+}
+
+export function HorsesPage({ timeoutMs }: HorsesPageProps = {}) {
   const [page, setPage] = useState(0);
   const [dialogState, setDialogState] = useState<
     | { mode: 'edit'; id: string }
@@ -42,7 +46,7 @@ export function HorsesPage() {
     message: string;
     severity: 'success' | 'error';
   } | null>(null);
-  const query = useHorses();
+  const query = useHorses(timeoutMs);
   const updateHorse = useUpdateHorse();
   const createHorse = useCreateHorse();
   const queryClient = useQueryClient();
@@ -194,8 +198,8 @@ export function HorsesPage() {
       >
         <Alert
           severity={snackbarNotice?.severity ?? 'success'}
-          role="status"
-          aria-live="polite"
+          role={snackbarNotice?.severity === 'error' ? 'alert' : 'status'}
+          aria-live={snackbarNotice?.severity === 'error' ? 'assertive' : 'polite'}
           onClose={() => setSnackbarNotice(null)}
         >
           {snackbarNotice?.message}

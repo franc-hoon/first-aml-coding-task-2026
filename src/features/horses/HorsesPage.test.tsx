@@ -428,7 +428,7 @@ describe('HorsesPage', () => {
     );
     await app.user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('This horse no longer exists.')).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent('This horse no longer exists.');
     expect(screen.queryByRole('dialog', { name: 'Edit horse' })).not.toBeInTheDocument();
     await waitFor(() => expect(api.calls.filter((call) =>
       call.method === 'GET' && call.path === '/horse',
