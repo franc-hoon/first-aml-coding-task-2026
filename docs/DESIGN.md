@@ -4,7 +4,7 @@
 |---|---|
 | **Version** | 1.0 |
 | **Date** | 27 November 2026 |
-| **Scope** | Tasks 1–5 implemented. Task 6 (comparison) designed but not implemented. |
+| **Scope** | Tasks 1–5 implemented; the final hardening pass is implemented. Task 6 (comparison) designed but not implemented. |
 | **Stack** | Vite · React · TypeScript · Material UI · TanStack Query · React Hook Form · zod · Vitest |
 
 ---
@@ -316,6 +316,9 @@ src/
     http.ts            # request(), ApiError, timeout/abort, error normalisation
     schemas.ts         # zod: Horse (loose), parseHorses(), parseCreatedId()
     horses.ts          # fetchHorses, createHorse, updateHorse
+  app/
+    ErrorBoundary.tsx  # top-level render-error fallback
+    queryClient.ts     # shared TanStack Query configuration
   domain/              # pure functions: no React, no MUI
     classify.ts
     foods.ts           # normaliseFood(), buildFoodOptions()
@@ -450,6 +453,8 @@ Rules: input is never lost on failure; writes are never retried automatically; r
 
 Tests target the places where defects would be costly: data loss, duplicate records, wrong classification, non-happy API paths and compliance with "10 per page". They deliberately exclude MUI internals, styling, snapshots and exact copy.
 
+The shared test setup fails on unexpected `console.error` and `console.warn` calls. Individual tests may explicitly allow a known console call, such as the render exception covered by the error-boundary test.
+
 | # | Level | Behaviour | Protects against |
 |---|---|---|---|
 | 1 | Unit | `classify`: 147.99 and 148 → pony; 148.01 → horse; `undefined`, `null`, `0`, `NaN` → unknown | Wrong classification |
@@ -462,8 +467,12 @@ Tests target the places where defects would be costly: data loss, duplicate reco
 | 8 | Integration | Add: empty name blocks and sends nothing; success appends the row and moves to its page; body has no `id` | Task 5 |
 | 9 | Integration | Add: a double-click sends exactly one request | Duplicate records |
 | 10 | Integration | Edit: success updates the row; a `500` keeps the dialog open with values preserved | Task 4, input loss |
-
-Further tests if time allows: the food "Add option" path, slow-response loading state, timeout path, and no value leakage between horses.
+| 11 | Integration | Food "Add option" creates a new derived option that is offered again | Derived option discovery |
+| 12 | Integration | A delayed list shows loading skeletons, then appears | Slow response |
+| 13 | Integration | Short list timeout shows an error and Retry recovers; a slow save reports an ambiguous outcome | Timeout and resilience |
+| 14 | Integration | Edit receives `404`, closes the dialog and refetches | Stale horse handling |
+| 15 | Integration | Cancelled edit values do not leak into another horse | Form remounting |
+| 16 | Integration | The top-level boundary renders its reload fallback; expected boundary console output is explicitly allowed | Render failures |
 
 End-to-end tests against the real container are a recommended later addition.
 
