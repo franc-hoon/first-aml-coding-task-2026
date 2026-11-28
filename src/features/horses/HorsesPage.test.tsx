@@ -45,6 +45,30 @@ describe('HorsesPage', () => {
     expect(screen.queryByText(makeHorses(1)[0].id)).not.toBeInTheDocument();
   });
 
+  it('shows horse, pony, and unknown type labels', async () => {
+    mockApi([
+      makeHorse({
+        name: 'Tall horse',
+        profile: { physical: { height: 200, weight: 450 } },
+      }),
+      makeHorse({
+        name: 'Short horse',
+        profile: { physical: { height: 120, weight: 450 } },
+      }),
+      makeHorse({ name: 'Unknown type', profile: undefined }),
+    ]);
+    renderApp();
+
+    await screen.findByText('Tall horse');
+    const table = screen.getByRole('table', { name: 'Horses and ponies' });
+    expect(within(table).getByRole('columnheader', { name: 'Type' })).toBeVisible();
+
+    const rows = within(table).getAllByRole('row');
+    expect(within(rows[1]).getByText('Horse')).toBeVisible();
+    expect(within(rows[2]).getByText('Pony')).toBeVisible();
+    expect(within(rows[3]).getAllByRole('cell')[4]).toHaveTextContent('-');
+  });
+
   it('loads after a delay and shows 10 skeleton rows', async () => {
     server.use(
       http.get('http://localhost:3016/horse', async () => {

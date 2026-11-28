@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import type { MouseEvent } from 'react';
 import type { Horse } from '../../api/schemas';
+import { classify, typeLabel } from '../../domain/classify';
 import { display, formatNumber } from '../../domain/format';
 
 interface HorseTableProps {
@@ -42,6 +43,7 @@ export function HorseTable({
               <TableCell>Favourite food</TableCell>
               <TableCell align="right">Height (cm)</TableCell>
               <TableCell align="right">Weight (kg)</TableCell>
+              <TableCell>Type</TableCell>
               <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
@@ -62,6 +64,9 @@ export function HorseTable({
                 </TableCell>
                 <TableCell align="right">
                   {formatNumber(horse.profile?.physical?.weight)}
+                </TableCell>
+                <TableCell>
+                  {typeLabel(classify(horse.profile)) ?? '-'}
                 </TableCell>
                 <TableCell align="right">
                   <Button
