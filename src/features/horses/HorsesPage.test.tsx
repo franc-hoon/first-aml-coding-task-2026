@@ -37,7 +37,7 @@ describe('HorsesPage', () => {
     const table = screen.getByRole('table', { name: 'Horses and ponies' });
     const rows = within(table).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('Blank horse');
-    const blankCells = within(rows[1]).getAllByRole('cell').slice(1);
+    const blankCells = within(rows[1]).getAllByRole('cell').slice(1, -1);
     expect(blankCells.every((cell) => cell.textContent === '-')).toBe(true);
     expect(screen.getByText('198.99')).toBeVisible();
     expect(screen.getByText('0')).toBeVisible();
@@ -119,5 +119,81 @@ describe('HorsesPage', () => {
 
     await waitFor(() => expect(screen.getByText("Couldn't refresh")).toBeVisible());
     expect(screen.getByText('Horse 1')).toBeVisible();
+  });
+
+  it('opens by row or Edit button and saves a complete replacement', async () => {
+    const horse = makeHorse({
+      name: 'Poppy',
+      profile: {
+        favouriteFood: 'Oats',
+        physical: { height: 198.99, weight: 450 },
+        extraProfile: true,
+      },
+      extraHorse: 'keep-me',
+    });
+    const api = mockApi([horse]);
+    const app = renderApp();
+    await screen.findByText('Poppy');
+
+    await app.user.click(screen.getByText('Poppy'));
+    expect(await screen.findByRole('dialog', { name: 'Edit horse' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Poppy');
+
+    await app.user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await app.user.click(screen.getByRole('button', { name: 'Edit Poppy' }));
+
+    const weight = screen.getByRole('spinbutton', { name: 'Weight (kg)' });
+    await app.user.clear(weight);
+    await app.user.type(weight, '475');
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(api.calls.some((call) =>
+      call.method === 'PUT' && call.path === `/horse/${horse.id}`,
+    )).toBe(true));
+    const put = api.calls.find((call) =>
+      call.method === 'PUT' && call.path === `/horse/${horse.id}`,
+    );
+    expect(put?.body).not.toHaveProperty('id');
+    expect(put?.body).toMatchObject({
+      name: 'Poppy',
+      extraHorse: 'keep-me',
+      profile: {
+        favouriteFood: 'Oats',
+        extraProfile: true,
+        physical: { height: 198.99, weight: 475 },
+      },
+    });
+    expect(await screen.findByText('Saved Poppy')).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Edit horse' })).not.toBeInTheDocument();
+  });
+
+  it('keeps values and allows retry after a 500', async () => {
+    const horse = makeHorse({ name: 'Poppy' });
+    mockApi([horse]);
+    const app = renderApp();
+    await screen.findByText('Poppy');
+    await app.user.click(screen.getByRole('button', { name: 'Edit Poppy' }));
+
+    const weight = screen.getByRole('spinbutton', { name: 'Weight (kg)' });
+    await app.user.clear(weight);
+    await app.user.type(weight, '460');
+
+    server.use(
+      http.put(`http://localhost:3016/horse/${horse.id}`, () =>
+        HttpResponse.json({ error: 'failed' }, { status: 500 }),
+      ),
+    );
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText("Something went wrong. Your changes weren't saved.")).toBeVisible();
+    expect(weight).toHaveValue(460);
+    expect(screen.getByRole('dialog', { name: 'Edit horse' })).toBeVisible();
+
+    const recoveredApi = mockApi([horse]);
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit horse' })).not.toBeInTheDocument());
+    expect(recoveredApi.calls.some((call) =>
+      call.method === 'PUT' && call.path === `/horse/${horse.id}`,
+    )).toBe(true);
   });
 });

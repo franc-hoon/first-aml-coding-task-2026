@@ -1,4 +1,5 @@
 import {
+  Button,
   Table,
   TableBody,
   TableCell,
@@ -15,11 +16,17 @@ interface HorseTableProps {
   horses: Horse[];
   page: number;
   onPageChange: (event: MouseEvent<HTMLButtonElement> | null, page: number) => void;
+  onEdit: (horse: Horse) => void;
 }
 
 const ROWS_PER_PAGE = 10;
 
-export function HorseTable({ horses, page, onPageChange }: HorseTableProps) {
+export function HorseTable({
+  horses,
+  page,
+  onPageChange,
+  onEdit,
+}: HorseTableProps) {
   const visibleHorses = horses.slice(
     page * ROWS_PER_PAGE,
     (page + 1) * ROWS_PER_PAGE,
@@ -35,11 +42,17 @@ export function HorseTable({ horses, page, onPageChange }: HorseTableProps) {
               <TableCell>Favourite food</TableCell>
               <TableCell align="right">Height (cm)</TableCell>
               <TableCell align="right">Weight (kg)</TableCell>
+              <TableCell align="right">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {visibleHorses.map((horse) => (
-              <TableRow key={horse.id}>
+              <TableRow
+                key={horse.id}
+                hover
+                sx={{ cursor: 'pointer' }}
+                onClick={() => onEdit(horse)}
+              >
                 <TableCell>{display(horse.name)}</TableCell>
                 <TableCell>
                   {display(horse.profile?.favouriteFood)}
@@ -49,6 +62,22 @@ export function HorseTable({ horses, page, onPageChange }: HorseTableProps) {
                 </TableCell>
                 <TableCell align="right">
                   {formatNumber(horse.profile?.physical?.weight)}
+                </TableCell>
+                <TableCell align="right">
+                  <Button
+                    size="small"
+                    aria-label={
+                      horse.name?.trim()
+                        ? `Edit ${horse.name.trim()}`
+                        : 'Edit horse'
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onEdit(horse);
+                    }}
+                  >
+                    Edit
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
