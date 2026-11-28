@@ -224,7 +224,7 @@ describe('HorsesPage', () => {
     )).toBe(true);
   });
 
-  it('adds a name-only horse without an id and jumps to the last page', async () => {
+  it('adds a complete horse without an id and jumps to the last page', async () => {
     const api = mockApi(makeHorses(10));
     const app = renderApp();
     await screen.findByText('Horse 1');
@@ -232,12 +232,17 @@ describe('HorsesPage', () => {
     await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
     expect(await screen.findByRole('dialog', { name: 'Add horse' })).toBeVisible();
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'New horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
     await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add horse' })).not.toBeInTheDocument());
     expect(api.calls.filter((call) => call.method === 'PUT' && call.path === '/horse')).toHaveLength(1);
     const put = api.calls.find((call) => call.method === 'PUT' && call.path === '/horse');
-    expect(put?.body).toMatchObject({ name: 'New horse' });
+    expect(put?.body).toMatchObject({
+      name: 'New horse',
+      profile: { physical: { height: 160, weight: 450 } },
+    });
     expect(put?.body).not.toHaveProperty('id');
     expect(put?.body).not.toHaveProperty('type');
     expect(put?.body).not.toHaveProperty('classification');
@@ -253,6 +258,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Double horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     await app.user.dblClick(screen.getByRole('button', { name: 'Add horse' }));
 
@@ -267,6 +274,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rejected');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', () =>
@@ -288,6 +297,8 @@ describe('HorsesPage', () => {
     await screen.findByText('Existing');
     await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Unknown');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', () => HttpResponse.error()),
@@ -360,6 +371,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Retry horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', () => {
@@ -383,6 +396,8 @@ describe('HorsesPage', () => {
     await screen.findByText('No horses yet.');
     await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
     await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Slow horse');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '160');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '450');
 
     server.use(
       http.put('http://localhost:3016/horse', async () => {

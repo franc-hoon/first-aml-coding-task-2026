@@ -119,6 +119,7 @@ export function HorseForm({
                 nameRef.current = element;
               }}
               label="Name"
+              required
               error={Boolean(fieldState.error)}
               helperText={fieldState.error?.message}
               fullWidth
@@ -160,6 +161,7 @@ export function HorseForm({
               <TextField
                 {...field}
                 label="Height (cm)"
+                required
                 type="number"
                 slotProps={{
                   htmlInput: { step: 'any' },
@@ -193,6 +195,7 @@ export function HorseForm({
             <TextField
               {...field}
               label="Weight (kg)"
+              required
               type="number"
               slotProps={{
                 htmlInput: { step: 'any' },

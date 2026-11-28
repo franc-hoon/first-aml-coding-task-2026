@@ -12,14 +12,23 @@ describe('horse form schema', () => {
     }).success).toBe(false);
 
     const result = formSchema.parse({
-      name: '  Poppy  ', favouriteFood: '  hot   chips ', height: '', weight: '',
+      name: '  Poppy  ', favouriteFood: '  hot   chips ', height: '198.99', weight: '423.44',
     });
     expect(result).toEqual({
       name: 'Poppy',
       favouriteFood: 'hot chips',
-      height: undefined,
-      weight: undefined,
+      height: 198.99,
+      weight: 423.44,
     });
+  });
+
+  it('requires height and weight', () => {
+    expect(formSchema.safeParse({
+      name: 'Poppy', favouriteFood: '', height: '', weight: '423.44',
+    }).success).toBe(false);
+    expect(formSchema.safeParse({
+      name: 'Poppy', favouriteFood: '', height: '198.99', weight: '',
+    }).success).toBe(false);
   });
 
   it('validates and parses decimal bounds', () => {

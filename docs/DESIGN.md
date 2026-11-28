@@ -250,8 +250,8 @@ A row click or the Edit button opens a dialog containing the shared `HorseForm`.
 |---|---|---|
 | Name | Text | **Required**, trimmed, 1–60 characters |
 | Favourite food | `Autocomplete` (`freeSolo`), searchable, clearable | Optional, trimmed, ≤ 60 characters |
-| Height (cm) | Number input, decimals allowed (`step="any"`) | Optional, 30–250 |
-| Weight (kg) | Number input, decimals allowed | Optional, 10–2000 |
+| Height (cm) | Number input, decimals allowed (`step="any"`) | **Required**, 30–250 |
+| Weight (kg) | Number input, decimals allowed | **Required**, 10–2000 |
 | `id` | Not rendered | Never editable |
 
 **Name is editable.** The API offers no delete (R5), so a mistake made when adding a horse could otherwise never be corrected. A horse is identified by `id`, so renaming does not affect identity or the cache.
@@ -278,12 +278,12 @@ The numeric bounds are sanity checks, not business rules, wide enough for miniat
 3. On success, replace the cached row with the server response, close the dialog and show a confirmation. If the response is unusable, merge payload and id instead.
 4. On failure the dialog stays open, input is preserved and an inline error appears (§8).
 
-**Acceptance:** an empty name blocks submit and sends no request; unedited fields (including any added to the API later) survive a save; a `500` leaves the dialog open with values intact; clearing weight omits it from the payload.
+**Acceptance:** empty name, height or weight blocks submit and sends no request; unedited fields (including any added to the API later) survive a save; a `500` leaves the dialog open with values intact.
 
 ### Task 5 — Add a horse
 
 - **Entry point:** an "Add horse" button above the table.
-- **Form:** the same dialog and `HorseForm` in `add` mode. Only name is required.
+- **Form:** the same dialog and `HorseForm` in `add` mode. Name, height and weight are required; favourite food is optional.
 - **Create:** `PUT /horse`. The response is a bare JSON string id (A3). The new row is `{ id, ...payload }`, appended to the cache.
 - **After success:** close the dialog, jump to the last page, show "Added *name*" in an `aria-live` snackbar.
 - **Duplicate names** are permitted; the brief does not forbid them.
