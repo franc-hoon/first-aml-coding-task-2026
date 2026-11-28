@@ -3,9 +3,9 @@
 Horse Manager is a React and TypeScript app for viewing, editing and adding horse records from
 a REST API.
 
-## ## Prerequisites
+## Prerequisites
 
-- - Node.js 20.19 or newer within the Node 20 line, or Node.js 22.12 or newer
+- Node.js 20.19 or newer within the Node 20 line, or Node.js 22.12 or newer
 - npm
 - Docker, if using the supplied API container
 
