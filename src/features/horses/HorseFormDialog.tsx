@@ -62,7 +62,7 @@ export function HorseFormDialog({
           }}
           isSubmitting={isSubmitting}
           serverError={serverError}
-          submitLabel={mode === 'edit' ? 'Save' : 'Add'}
+          submitLabel={mode === 'edit' ? 'Save' : 'Add horse'}
           requireChanges={mode === 'edit'}
         />
       </DialogContent>

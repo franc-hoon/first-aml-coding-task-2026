@@ -196,4 +196,175 @@ describe('HorsesPage', () => {
       call.method === 'PUT' && call.path === `/horse/${horse.id}`,
     )).toBe(true);
   });
+
+  it('adds a name-only horse without an id and jumps to the last page', async () => {
+    const api = mockApi(makeHorses(10));
+    const app = renderApp();
+    await screen.findByText('Horse 1');
+
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+    expect(await screen.findByRole('dialog', { name: 'Add horse' })).toBeVisible();
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'New horse');
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add horse' })).not.toBeInTheDocument());
+    expect(api.calls.filter((call) => call.method === 'PUT' && call.path === '/horse')).toHaveLength(1);
+    const put = api.calls.find((call) => call.method === 'PUT' && call.path === '/horse');
+    expect(put?.body).toMatchObject({ name: 'New horse' });
+    expect(put?.body).not.toHaveProperty('id');
+    expect(await screen.findByText('Added New horse')).toBeVisible();
+    expect(screen.getByText('11–11 of 11')).toBeVisible();
+    expect(screen.getByText('New horse')).toBeVisible();
+    expect(api.calls.filter((call) => call.method === 'GET' && call.path === '/horse')).toHaveLength(1);
+  });
+
+  it('creates exactly once for a rapid double submit', async () => {
+    const api = mockApi([]);
+    const app = renderApp();
+    await screen.findByText('No horses yet.');
+    await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Double horse');
+
+    await app.user.dblClick(screen.getByRole('button', { name: 'Add horse' }));
+
+    await waitFor(() => expect(api.calls.filter((call) =>
+      call.method === 'PUT' && call.path === '/horse',
+    ).length).toBe(1));
+  });
+
+  it('shows the server name validation message', async () => {
+    mockApi([]);
+    const app = renderApp();
+    await screen.findByText('No horses yet.');
+    await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rejected');
+
+    server.use(
+      http.put('http://localhost:3016/horse', () =>
+        HttpResponse.text('Must provide a name', {
+          status: 400,
+          headers: { 'Content-Type': 'text/plain' },
+        }),
+      ),
+    );
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    expect(await screen.findByText('Must provide a name')).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Rejected');
+  });
+
+  it('shows an ambiguous-outcome message and refetches the list', async () => {
+    const api = mockApi([makeHorse({ name: 'Existing' })]);
+    const app = renderApp();
+    await screen.findByText('Existing');
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Unknown');
+
+    server.use(
+      http.put('http://localhost:3016/horse', () => HttpResponse.error()),
+    );
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    expect(await screen.findByText("We couldn't confirm this was saved. Check the list before trying again.")).toBeVisible();
+    await waitFor(() => expect(api.calls.filter((call) =>
+      call.method === 'GET' && call.path === '/horse',
+    ).length).toBeGreaterThan(1));
+  });
+
+  it('sends full form values, appends the horse and exposes new food options', async () => {
+    const api = mockApi([makeHorse({ name: 'Poppy' })]);
+    const app = renderApp();
+    await screen.findByText('Poppy');
+
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Juniper');
+    await app.user.type(screen.getByRole('combobox', { name: 'Favourite food (optional)' }), 'Fish & Chips');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Height (cm)' }), '152.5');
+    await app.user.type(screen.getByRole('spinbutton', { name: 'Weight (kg)' }), '467.25');
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add horse' })).not.toBeInTheDocument());
+    const put = api.calls.find((call) => call.method === 'PUT' && call.path === '/horse');
+    expect(put?.body).toMatchObject({
+      name: 'Juniper',
+      profile: {
+        favouriteFood: 'Fish & Chips',
+        physical: { height: 152.5, weight: 467.25 },
+      },
+    });
+    expect(await screen.findByText('Juniper')).toBeVisible();
+
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+    await app.user.click(await screen.findByRole('combobox', { name: 'Favourite food (optional)' }));
+    expect(await screen.findByRole('option', { name: 'Fish & Chips' })).toBeVisible();
+  });
+
+  it('blocks blank names without sending a request', async () => {
+    const api = mockApi([]);
+    const app = renderApp();
+    await screen.findByText('No horses yet.');
+
+    await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), '   ');
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    expect(screen.getByText('Enter a name')).toBeVisible();
+    expect(api.calls.filter((call) => call.method === 'PUT')).toHaveLength(0);
+  });
+
+  it('opens the add dialog from the empty-state call to action', async () => {
+    mockApi([]);
+    const app = renderApp();
+    await screen.findByText('No horses yet.');
+
+    const addButtons = screen.getAllByRole('button', { name: 'Add horse' });
+    await app.user.click(addButtons[1]);
+
+    expect(await screen.findByRole('dialog', { name: 'Add horse' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+  });
+
+  it('keeps the add dialog open after a 500 and allows a successful retry', async () => {
+    let fail = true;
+    mockApi([]);
+    const app = renderApp();
+    await screen.findByText('No horses yet.');
+    await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Retry horse');
+
+    server.use(
+      http.put('http://localhost:3016/horse', () => {
+        if (fail) return HttpResponse.json({ error: 'failed' }, { status: 500 });
+        return HttpResponse.json('00000000-0000-4000-8000-000000000099');
+      }),
+    );
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    expect(await screen.findByText("Something went wrong. Your changes weren't saved.")).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Retry horse');
+
+    fail = false;
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add horse' })).not.toBeInTheDocument());
+  });
+
+  it('blocks Escape and backdrop dismissal while an add is pending', async () => {
+    mockApi([]);
+    const app = renderApp();
+    await screen.findByText('No horses yet.');
+    await app.user.click(screen.getAllByRole('button', { name: 'Add horse' })[0]);
+    await app.user.type(screen.getByRole('textbox', { name: 'Name' }), 'Slow horse');
+
+    server.use(
+      http.put('http://localhost:3016/horse', async () => {
+        await delay(100);
+        return HttpResponse.json('00000000-0000-4000-8000-000000000100');
+      }),
+    );
+    await app.user.click(screen.getByRole('button', { name: 'Add horse' }));
+
+    await app.user.keyboard('{Escape}');
+    await app.user.click(document.body);
+    expect(screen.getByRole('dialog', { name: 'Add horse' })).toBeVisible();
+  });
 });

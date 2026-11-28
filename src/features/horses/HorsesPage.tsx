@@ -24,8 +24,8 @@ import { HorseTable } from './HorseTable';
 import { HorseFormDialog } from './HorseFormDialog';
 import type { HorseFormValues } from './formSchema';
 import { describeSaveError } from './errors';
-import { clampPage } from './pagination';
-import { useHorses, useUpdateHorse } from './queries';
+import { clampPage, lastPageIndex } from './pagination';
+import { useCreateHorse, useHorses, useUpdateHorse } from './queries';
 import type { HorsesQueryData } from './queries';
 
 const ROWS_PER_PAGE = 10;
@@ -33,7 +33,9 @@ const ROWS_PER_PAGE = 10;
 export function HorsesPage() {
   const [page, setPage] = useState(0);
   const [dialogState, setDialogState] = useState<
-    { mode: 'edit'; id: string } | { mode: 'none' }
+    | { mode: 'edit'; id: string }
+    | { mode: 'add' }
+    | { mode: 'none' }
   >({ mode: 'none' });
   const [serverError, setServerError] = useState<string | null>(null);
   const [snackbarNotice, setSnackbarNotice] = useState<{
@@ -42,6 +44,7 @@ export function HorsesPage() {
   } | null>(null);
   const query = useHorses();
   const updateHorse = useUpdateHorse();
+  const createHorse = useCreateHorse();
   const queryClient = useQueryClient();
   const count = query.data?.horses.length ?? 0;
   const currentPage = clampPage(page, count, ROWS_PER_PAGE);
@@ -66,16 +69,40 @@ export function HorsesPage() {
     setDialogState({ mode: 'edit', id: horse.id });
   }
 
+  function openAdd() {
+    setServerError(null);
+    setDialogState({ mode: 'add' });
+  }
+
   function closeDialog() {
-    if (updateHorse.isPending) return;
+    if (updateHorse.isPending || createHorse.isPending) return;
     setDialogState({ mode: 'none' });
     setServerError(null);
   }
 
   async function saveHorse(values: HorseFormValues) {
+    setServerError(null);
+    if (dialogState.mode === 'add') {
+      const payload = toPayload(undefined, values);
+      try {
+        await createHorse.mutateAsync(payload);
+        const updated = queryClient.getQueryData<HorsesQueryData>(horseKeys.all);
+        setPage(lastPageIndex(updated?.horses.length ?? 0, ROWS_PER_PAGE));
+        setDialogState({ mode: 'none' });
+        setServerError(null);
+        setSnackbarNotice({
+          message: `Added ${values.name.trim()}`,
+          severity: 'success',
+        });
+      } catch (error) {
+        const description = describeSaveError(error);
+        setServerError(description.message);
+      }
+      return;
+    }
+
     if (dialogState.mode !== 'edit') return;
 
-    setServerError(null);
     const current = queryClient.getQueryData<HorsesQueryData>(horseKeys.all);
     const latestCachedHorse = current?.horses.find(
       (horse) => horse.id === dialogState.id,
@@ -116,9 +143,17 @@ export function HorsesPage() {
 
   return (
     <Box>
-      <Typography component="h1" variant="h4" sx={{ mb: 3 }}>
-        Horses &amp; ponies
-      </Typography>
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}
+      >
+        <Typography component="h1" variant="h4">
+          Horses &amp; ponies
+        </Typography>
+        <Button variant="contained" onClick={openAdd}>
+          Add horse
+        </Button>
+      </Stack>
       <HorsesContent
         isLoading={query.isLoading}
         isError={query.isError}
@@ -127,8 +162,9 @@ export function HorsesPage() {
         page={currentPage}
         onPageChange={handlePageChange}
         onEdit={openEdit}
+        onAdd={openAdd}
       />
-      {dialogHorse ? (
+      {dialogState.mode === 'edit' && dialogHorse ? (
         <HorseFormDialog
           mode="edit"
           horse={dialogHorse}
@@ -137,6 +173,16 @@ export function HorsesPage() {
           foodOptions={foodOptions}
           onSubmit={(values) => saveHorse(values)}
           isSubmitting={updateHorse.isPending}
+          serverError={serverError}
+        />
+      ) : dialogState.mode === 'add' ? (
+        <HorseFormDialog
+          mode="add"
+          open
+          onClose={closeDialog}
+          foodOptions={foodOptions}
+          onSubmit={(values) => saveHorse(values)}
+          isSubmitting={createHorse.isPending}
           serverError={serverError}
         />
       ) : null}
@@ -170,6 +216,7 @@ interface HorsesContentProps {
     page: number,
   ) => void;
   onEdit: (horse: Horse) => void;
+  onAdd: () => void;
 }
 
 function HorsesContent({
@@ -180,11 +227,12 @@ function HorsesContent({
   page,
   onPageChange,
   onEdit,
+  onAdd,
 }: HorsesContentProps) {
   if (isLoading) return <HorseTableSkeleton />;
   if (isError && !data) return <FirstLoadError onRetry={onRetry} />;
   if (!data) return null;
-  if (data.horses.length === 0) return <EmptyState />;
+  if (data.horses.length === 0) return <EmptyState onAdd={onAdd} />;
 
   return (
     <HorseList
@@ -247,8 +295,15 @@ function FirstLoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function EmptyState() {
-  return <Typography>No horses yet.</Typography>;
+function EmptyState({ onAdd }: { onAdd: () => void }) {
+  return (
+    <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
+      <Typography>No horses yet.</Typography>
+      <Button variant="contained" onClick={onAdd}>
+        Add horse
+      </Button>
+    </Stack>
+  );
 }
 
 interface HorseListProps {
